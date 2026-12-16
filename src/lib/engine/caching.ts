@@ -31,3 +31,15 @@ export function cachingSaving(line: WorkloadLine, modelId: string): number {
   // Never report a negative saving. If caching would cost more, it is not recommended.
   return Math.max(0, withoutCaching - withCaching);
 }
+
+// What the repeated part of the input costs after caching, per month.
+export function cachedPrefixCost(line: WorkloadLine, modelId: string): number {
+  const model = getModelById(modelId);
+  if (!model) {
+    throw new Error(`Unknown model id: ${modelId}`);
+  }
+  const share = Math.min(1, Math.max(0, line.repeatedPrefixShare));
+  const repeatedTokens = line.requestsPerMonth * line.inputTokens * share;
+  const withoutCaching = (repeatedTokens / MILLION) * model.inputPerM;
+  return withoutCaching - cachingSaving(line, modelId);
+}
