@@ -26,3 +26,24 @@ The engine assumes prompts under the long-context limits (Haiku 5.5: 100K tokens
 - Caching: implicit only, read price Carbon $0.20 / Neon $0.15 / Hydrogen $0.075, no write fee today — same URL — checked 2026-12-15
 - Batch: 50% off standard — same URL — checked 2026-12-15
 - Note: from 2027-01-12, cache writes on Gemini 4 cost 1.25x the input rate.
+
+## Mistral
+- Mistral Large 4: input $0.70 / output $2.10 / cached input $0.07 — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
+- Mistral Small 4: input $0.15 / output $0.60 — same URL — checked 2026-12-16
+- Ministral 3 (3B): input $0.10 / output $0.10 — same URL — checked 2026-12-16
+- No cache write fee listed. Cached input is not listed for Small 4 or Ministral 3 (3B), so caching is treated as unavailable for them.
+- Batch: 50% (Batch tab of the same page) — checked 2026-12-16. Stacking with caching: not documented, so not assumed.
+
+## DeepSeek
+- deepseek-v4-pro (peak): input $1.32 / output $3.96 / cache hit $0.044 — https://api-docs.deepseek.com/quick_start/pricing/ — checked 2026-12-16
+- deepseek-flash (peak): input $0.30 / output $1.20 / cache hit $0.006 — same URL — checked 2026-12-16
+- Peak rates are used as the conservative case. Off-peak is half.
+- No batch rate published. Only two models are listed, so no small tier.
+
+## Groq
+- GPT OSS 120B: input $0.33 / output $0.71 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-16
+- GPT OSS 20B: input $0.17 / output $0.36 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-16
+- Prompt caching: automatic, no extra fee, 50% off cached input tokens (so $0.165 and $0.085 per 1M). Supported on both models above — https://console.groq.com/docs/prompt-caching — checked 2026-12-16
+- Batch: 50% off all tokens, does not stack with the caching discount — https://console.groq.com/docs/batch — checked 2026-12-16
+- Not modelled: Groq's minimum cacheable prompt (128 to 1024 tokens, by model) and its 2-hour cache expiry. Cache hits are not guaranteed.
+- Llama 3.1 8B is listed as "Contact Sales" with no public price, so it is excluded. Groq has two public models, so there is no small tier.
