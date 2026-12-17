@@ -1,35 +1,68 @@
 import type { QualityNeed, TaskType } from "./types";
 
 // 1 = frontier, 2 = strong, 3 = light.
-// A task missing from a model means "not suitable for this task".
 export type QualityTier = 1 | 2 | 3;
-type TierMap = Partial<Record<TaskType, QualityTier>>;
+// exact = score on this exact model, inferred = sibling version (flagships only),
+// judgment = no benchmark, reasoned from provider docs or a proxy task.
+export type Basis = "exact" | "inferred" | "judgment";
+type Placement = { tier: QualityTier; basis: Basis };
+type TierMap = Partial<Record<TaskType, Placement>>;
 
-// PROVISIONAL placements. Every cell needs a public source before submission.
-// Only "small models are fine for classification" is backed so far, by
-// Anthropic's own description of Haiku 5.5 on its pricing page.
-const FLAGSHIP: TierMap = {
-  chat: 1, classification: 1, summarisation: 1, code: 1, rag: 1, agentic: 1,
-};
-const MID: TierMap = {
-  chat: 2, classification: 1, summarisation: 2, code: 2, rag: 2, agentic: 2,
-};
-const SMALL: TierMap = {
-  chat: 3, classification: 1, summarisation: 3, rag: 3,
-  // code and agentic left out on purpose: small models are not suitable
-};
+const p = (tier: QualityTier, basis: Basis): Placement => ({ tier, basis });
 
+// Scores and sources are written up in MODEL_TIERS.md.
+// A task missing from a model means "no evidence, never recommended".
 export const MODEL_TIERS: Record<string, TierMap> = {
-  "anthropic-fable-5-2": FLAGSHIP,
-  "anthropic-sonnet-5-5": MID,
-  "anthropic-haiku-5-5": SMALL,
-  "openai-gpt-6-3-astra": FLAGSHIP,
-  "openai-gpt-6-2-sol": MID,
-  "openai-gpt-6-luna": SMALL,
-  "google-gemini-4-carbon": FLAGSHIP,
-  "google-gemini-4-neon": MID,
-  "google-gemini-4-hydrogen": SMALL,
+  "anthropic-fable-5-2": {
+    chat: p(1, "exact"), summarisation: p(1, "judgment"), rag: p(1, "judgment"),
+    code: p(1, "inferred"), agentic: p(1, "exact"), classification: p(1, "judgment"),
+  },
+  "anthropic-sonnet-5-5": {
+    chat: p(2, "exact"), summarisation: p(2, "judgment"), rag: p(2, "judgment"),
+    code: p(2, "exact"), agentic: p(2, "exact"), classification: p(1, "judgment"),
+  },
+  "anthropic-haiku-5-5": {
+    classification: p(1, "exact"), code: p(3, "exact"), agentic: p(3, "exact"),
+  },
+  "openai-gpt-6-3-astra": {
+    chat: p(1, "exact"), summarisation: p(1, "judgment"), rag: p(1, "judgment"),
+    code: p(1, "inferred"), agentic: p(1, "exact"), classification: p(1, "judgment"),
+  },
+  "openai-gpt-6-2-sol": {
+    classification: p(1, "judgment"),
+  },
+  "openai-gpt-6-luna": {},
+  "google-gemini-4-carbon": {
+    chat: p(1, "exact"), summarisation: p(1, "judgment"), rag: p(1, "judgment"),
+    agentic: p(1, "exact"), classification: p(1, "judgment"),
+  },
+  "google-gemini-4-neon": {
+    chat: p(1, "exact"), summarisation: p(1, "judgment"), rag: p(1, "judgment"),
+    agentic: p(1, "exact"), classification: p(1, "judgment"),
+  },
+  "google-gemini-4-hydrogen": {
+    chat: p(2, "exact"), summarisation: p(2, "judgment"), rag: p(2, "judgment"),
+    agentic: p(2, "exact"),
+  },
+  "deepseek-v4-pro": {
+    chat: p(2, "exact"), summarisation: p(2, "judgment"), rag: p(2, "judgment"),
+    agentic: p(3, "exact"),
+  },
+  "deepseek-flash": {},
+  "mistral-large-4": {},
+  "mistral-small-4": {},
+  "mistral-ministral-3-3b": {},
+  "groq-gpt-oss-120b": {
+    chat: p(3, "exact"), summarisation: p(3, "judgment"), rag: p(3, "judgment"),
+  },
+  "groq-gpt-oss-20b": {
+    chat: p(3, "exact"), summarisation: p(3, "judgment"), rag: p(3, "judgment"),
+  },
 };
+
+export function tierFor(modelId: string, task: TaskType): QualityTier | undefined {
+  return MODEL_TIERS[modelId]?.[task]?.tier;
+}
 
 export function allowedTiers(quality: QualityNeed): QualityTier[] {
   if (quality === "frontier") return [1];

@@ -1,6 +1,6 @@
 import { MODELS } from "../pricing/models";
 import { baselineCost, costOnModel } from "./baseline";
-import { MODEL_TIERS, allowedTiers, type QualityTier } from "./tiers";
+import { allowedTiers, tierFor, type QualityTier } from "./tiers";
 import type { WorkloadLine } from "./types";
 
 export type ModelOption = { modelId: string; tier: QualityTier; cost: number };
@@ -12,7 +12,7 @@ export function rankOptions(line: WorkloadLine): ModelOption[] {
   const options: ModelOption[] = [];
 
   for (const model of MODELS) {
-    const tier = MODEL_TIERS[model.id]?.[line.taskType];
+    const tier = tierFor(model.id, line.taskType);
     if (tier === undefined || !allowed.includes(tier)) continue;
     options.push({ modelId: model.id, tier, cost: costOnModel(line, model.id) });
   }

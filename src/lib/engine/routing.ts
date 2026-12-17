@@ -1,6 +1,6 @@
 import { MODELS } from "../pricing/models";
 import { baselineCost, costOnModel } from "./baseline";
-import { MODEL_TIERS } from "./tiers";
+import { tierFor } from "./tiers";
 import type { TaskType, WorkloadLine } from "./types";
 
 // ASSUMPTION: share of requests easy enough for a cheaper model.
@@ -26,7 +26,7 @@ export function routingPlan(line: WorkloadLine): RoutingPlan | null {
   let best: { id: string; cost: number } | null = null;
 
   for (const model of MODELS) {
-    const tier = MODEL_TIERS[model.id]?.[line.taskType];
+    const tier = tierFor(model.id, line.taskType);
     // Skip models not suitable for this task, and frontier-tier models.
     if (tier === undefined || tier === 1) continue;
     const cost = costOnModel(line, model.id);

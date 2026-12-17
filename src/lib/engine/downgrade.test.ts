@@ -16,16 +16,21 @@ const line: WorkloadLine = {
 
 describe("bestDowngrade", () => {
   it("finds the cheapest allowed model and the saving", () => {
+    // Good enough chat allows tier 1 and 2. Cheapest is DeepSeek V4 Pro:
+    // 200M x $1.32 + 50M x $3.96 = $264 + $198 = $462. Fable costs $3,600.
     const result = bestDowngrade(line);
     expect(result).not.toBeNull();
-    expect(result!.option.cost).toBeCloseTo(900, 2);
-    expect(result!.saving).toBeCloseTo(2700, 2);
+    expect(result!.option.modelId).toBe("deepseek-v4-pro");
+    expect(result!.option.cost).toBeCloseTo(462, 2);
+    expect(result!.saving).toBeCloseTo(3138, 2);
   });
 
   it("only offers tier 1 models when the user must stay frontier", () => {
     const options = rankOptions({ ...line, quality: "frontier" });
     expect(options.every((o) => o.tier === 1)).toBe(true);
-    expect(options[0].cost).toBeCloseTo(1800, 2);
+    // Cheapest tier 1 chat model is Gemini 4 Neon: $600 + $750 = $1,350.
+    expect(options[0].modelId).toBe("google-gemini-4-neon");
+    expect(options[0].cost).toBeCloseTo(1350, 2);
   });
 
   it("returns null when the user is already on the cheapest model", () => {

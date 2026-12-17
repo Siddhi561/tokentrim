@@ -16,22 +16,25 @@ const line: WorkloadLine = {
 
 describe("routingPlan", () => {
   it("routes the easy share to the cheapest non-frontier model", () => {
-    // Haiku and Luna both cost $45. Fable costs $3,600.
-    // 0.4 x (3600 - 45) = 1422
+    // Cheapest non-frontier chat model is GPT OSS 20B on Groq:
+    // 200M x $0.17 + 50M x $0.36 = $34 + $18 = $52.
+    // 0.4 x (3600 - 52) = 1419.2
     const plan = routingPlan(line);
     expect(plan).not.toBeNull();
     expect(plan!.share).toBe(0.4);
-    expect(plan!.saving).toBeCloseTo(1422, 2);
+    expect(plan!.targetModelId).toBe("groq-gpt-oss-20b");
+    expect(plan!.saving).toBeCloseTo(1419.2, 2);
   });
 
-  it("never picks a model that is unsuitable for the task", () => {
-    // Small models have no placement for code, so the target is a mid model ($900).
-    // 0.15 x (3600 - 900) = 405
+  it("never picks a model that has no placement for the task", () => {
+    // Ministral 3 (3B) costs only $25 but has no code placement, so it is skipped.
+    // Haiku 5.5 has a sourced code placement (tier 3) and costs $45.
+    // 0.15 x (3600 - 45) = 533.25
     const plan = routingPlan({ ...line, taskType: "code" });
     expect(plan).not.toBeNull();
-    expect(plan!.saving).toBeCloseTo(405, 2);
+    expect(plan!.targetModelId).toBe("anthropic-haiku-5-5");
+    expect(plan!.saving).toBeCloseTo(533.25, 2);
   });
-
   it("returns null when no cheaper model exists", () => {
     const cheap = { ...line, modelId: "anthropic-haiku-5-5" };
     expect(routingPlan(cheap)).toBeNull();

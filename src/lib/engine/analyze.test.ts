@@ -22,14 +22,15 @@ describe("analyzeLine: levers are applied in order, without double-counting", ()
   it("prices caching on the model the user moves to, not the one they leave", () => {
     const r = analyzeLine(line);
     expect(r.strategy).toBe("downgrade");
-    expect(r.targetModelId).toBe("anthropic-sonnet-5-5");
-    expect(r.levers.downgrade).toBeCloseTo(2700, 2);
-    // Caching on Fable would have been $682. On Sonnet it is $166.
-    expect(r.levers.caching).toBeCloseTo(166, 2);
-    expect(r.levers.batch).toBeCloseTo(146.8, 2);
-    expect(r.levers.meterline).toBeCloseTo(117.44, 2);
-    expect(r.optimised).toBeCloseTo(469.76, 2);
-    expect(r.totalSaving).toBeCloseTo(3130.24, 2);
+    expect(r.targetModelId).toBe("deepseek-v4-pro");
+    expect(r.levers.downgrade).toBeCloseTo(3138, 2);
+    // Caching on Fable would have been $682. On DeepSeek V4 Pro it is $114.84.
+    expect(r.levers.caching).toBeCloseTo(114.84, 2);
+    // DeepSeek publishes no batch rate, so batch saves nothing.
+    expect(r.levers.batch).toBe(0);
+    expect(r.levers.meterline).toBeCloseTo(69.432, 3);
+    expect(r.optimised).toBeCloseTo(277.728, 2);
+    expect(r.totalSaving).toBeCloseTo(3322.272, 2);
   });
 
   it("lever savings always add up exactly to the total saving", () => {
@@ -50,13 +51,13 @@ describe("analyzeLine: levers are applied in order, without double-counting", ()
     }
   });
 
-  it("uses routing when the user is already on the cheapest frontier model", () => {
-    // Carbon is the cheapest frontier model, so there is no downgrade. Routing applies.
-    const r = analyzeLine({ ...line, modelId: "google-gemini-4-carbon", quality: "frontier" });
+  it("uses routing when the user is already on the cheapest tier 1 model", () => {
+    // Gemini 4 Neon is the cheapest tier 1 chat model, so there is no downgrade.
+    const r = analyzeLine({ ...line, modelId: "google-gemini-4-neon", quality: "frontier" });
     expect(r.strategy).toBe("routing");
-    expect(r.targetModelId).toBe("anthropic-haiku-5-5");
+    expect(r.targetModelId).toBe("groq-gpt-oss-20b");
     expect(r.levers.downgrade).toBe(0);
-    expect(r.levers.routing).toBeCloseTo(702, 2); // 0.4 x (1800 - 45)
+    expect(r.levers.routing).toBeCloseTo(519.2, 2); // 0.4 x (1350 - 52)
   });
 
   it("never uses downgrade and routing together", () => {
