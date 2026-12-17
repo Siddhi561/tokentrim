@@ -2,11 +2,15 @@ import type { ModelPrice } from "./types";
 
 // Date YOU opened the official pages. Change it only if you re-check on another day.
 const CHECKED_ON = "2026-12-15";
+const CHECKED_ON_2 = "2026-12-16";
 
 // Official pricing pages. Paste the URLs from your browser's address bar.
 const ANTHROPIC_URL = "https://platform.claude.com/docs/en/about-claude/pricing";
 const OPENAI_URL = "https://developers.openai.com/api/docs/pricing";
 const GOOGLE_URL = "https://ai.google.dev/gemini-api/docs/pricing";
+const MISTRAL_URL = "https://docs.mistral.ai/inference/pricing";
+const DEEPSEEK_URL = "https://api-docs.deepseek.com/quick_start/pricing/";
+const GROQ_URL = "https://console.groq.com/docs/models";
 
 // All prices: USD per 1M tokens, standard paid rates, global routing.
 // Not included: Fast/Priority modes, regional premiums, tool or grounding fees.
@@ -141,8 +145,109 @@ export const MODELS: ModelPrice[] = [
     checkedOn: CHECKED_ON,
   },
 
-  // TODO (next): Mistral, DeepSeek, and a hosted open-weight model (Groq or Together).
-  // Copy their numbers from their official pages. Use null where a feature is not offered.
+    // ---------- Mistral ----------
+  // Standard rates. Cache write not charged separately (null).
+  // Batch 50%: confirm on the Batch tab of the pricing page before release.
+  // Cache read is null for Small 4 and Ministral 3B: the pricing table shows "-".
+  {
+    id: "mistral-large-4",
+    provider: "Mistral",
+    name: "Mistral Large 4",
+    tier: "flagship",
+    inputPerM: 0.7,
+    outputPerM: 2.1,
+    cacheWritePerM: null,
+    cacheReadPerM: 0.07,
+    batchDiscount: 0.5,
+    sourceUrl: MISTRAL_URL,
+    checkedOn: CHECKED_ON_2,
+  },
+  {
+    id: "mistral-small-4",
+    provider: "Mistral",
+    name: "Mistral Small 4",
+    tier: "mid",
+    inputPerM: 0.15,
+    outputPerM: 0.6,
+    cacheWritePerM: null,
+    cacheReadPerM: null,
+    batchDiscount: 0.5,
+    sourceUrl: MISTRAL_URL,
+    checkedOn: CHECKED_ON_2,
+  },
+  {
+    id: "mistral-ministral-3-3b",
+    provider: "Mistral",
+    name: "Ministral 3 (3B)",
+    tier: "small",
+    inputPerM: 0.1,
+    outputPerM: 0.1,
+    cacheWritePerM: null,
+    cacheReadPerM: null,
+    batchDiscount: 0.5,
+    sourceUrl: MISTRAL_URL,
+    checkedOn: CHECKED_ON_2,
+  },
+
+  // ---------- DeepSeek ----------
+  // PEAK prices (worst case). Off-peak is half. No batch rate published (null).
+  // DeepSeek lists only two models, so there is no small tier.
+  {
+    id: "deepseek-v4-pro",
+    provider: "DeepSeek",
+    name: "DeepSeek V4 Pro",
+    tier: "flagship",
+    inputPerM: 1.32,
+    outputPerM: 3.96,
+    cacheWritePerM: null,
+    cacheReadPerM: 0.044,
+    batchDiscount: null,
+    sourceUrl: DEEPSEEK_URL,
+    checkedOn: CHECKED_ON_2,
+  },
+  {
+    id: "deepseek-flash",
+    provider: "DeepSeek",
+    name: "DeepSeek Flash",
+    tier: "mid",
+    inputPerM: 0.3,
+    outputPerM: 1.2,
+    cacheWritePerM: null,
+    cacheReadPerM: 0.006,
+    batchDiscount: null,
+    sourceUrl: DEEPSEEK_URL,
+    checkedOn: CHECKED_ON_2,
+  },
+
+  // ---------- Groq (open-weight models served by Groq) ----------
+  // Caching is automatic with no fee. Batch is 50% but does not stack with caching.
+  // TODO: add Groq's smallest model after checking Groq's own page.
+  {
+    id: "groq-gpt-oss-120b",
+    provider: "Groq",
+    name: "GPT OSS 120B (Groq)",
+    tier: "flagship",
+    inputPerM: 0.33,
+    outputPerM: 0.71,
+    cacheWritePerM: null,
+    cacheReadPerM: 0.165, // GPT OSS 120B: 50% of input,
+    batchDiscount: 0.5,
+    sourceUrl: GROQ_URL,
+    checkedOn: CHECKED_ON_2,
+  },
+  {
+    id: "groq-gpt-oss-20b",
+    provider: "Groq",
+    name: "GPT OSS 20B (Groq)",
+    tier: "mid",
+    inputPerM: 0.17,
+    outputPerM: 0.36,
+    cacheWritePerM: null,
+    cacheReadPerM: 0.085, // GPT OSS 20B: 50% of input
+    batchDiscount: 0.5,
+    sourceUrl: GROQ_URL,
+    checkedOn: CHECKED_ON_2,
+  },
 ];
 
 export function getModelById(id: string): ModelPrice | undefined {
