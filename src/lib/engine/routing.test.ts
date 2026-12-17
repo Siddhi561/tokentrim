@@ -15,25 +15,25 @@ const line: WorkloadLine = {
 };
 
 describe("routingPlan", () => {
-  it("routes the easy share to the cheapest non-frontier model", () => {
-    // Cheapest non-frontier chat model is GPT OSS 20B on Groq:
-    // 200M x $0.17 + 50M x $0.36 = $34 + $18 = $52.
-    // 0.4 x (3600 - 52) = 1419.2
+    it("routes the easy share to the cheapest model in the strongest non-frontier tier", () => {
+    // Chat tier 2 models: Sonnet $900, Hydrogen $675, DeepSeek V4 Pro $462.
+    // Tier 3 (GPT OSS 20B at $52) is ignored because tier 2 exists.
+    // 0.4 x (3600 - 462) = 1255.2
     const plan = routingPlan(line);
     expect(plan).not.toBeNull();
     expect(plan!.share).toBe(0.4);
-    expect(plan!.targetModelId).toBe("groq-gpt-oss-20b");
-    expect(plan!.saving).toBeCloseTo(1419.2, 2);
+    expect(plan!.targetModelId).toBe("deepseek-v4-pro");
+    expect(plan!.saving).toBeCloseTo(1255.2, 2);
   });
 
   it("never picks a model that has no placement for the task", () => {
-    // Ministral 3 (3B) costs only $25 but has no code placement, so it is skipped.
-    // Haiku 5.5 has a sourced code placement (tier 3) and costs $45.
-    // 0.15 x (3600 - 45) = 533.25
+    // Code has one tier 2 model: Sonnet 5.5 at $900.
+    // Haiku (tier 3, $45) and unplaced models like Ministral ($25) are ignored.
+    // 0.15 x (3600 - 900) = 405
     const plan = routingPlan({ ...line, taskType: "code" });
     expect(plan).not.toBeNull();
-    expect(plan!.targetModelId).toBe("anthropic-haiku-5-5");
-    expect(plan!.saving).toBeCloseTo(533.25, 2);
+    expect(plan!.targetModelId).toBe("anthropic-sonnet-5-5");
+    expect(plan!.saving).toBeCloseTo(405, 2);
   });
   it("returns null when no cheaper model exists", () => {
     const cheap = { ...line, modelId: "anthropic-haiku-5-5" };

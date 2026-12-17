@@ -21,19 +21,25 @@ export type RoutingPlan = {
 };
 
 // Step 2 (alternative to downgrade): send the easy share to a cheaper model.
+// Decision B: use the strongest non-frontier tier that has any model
+// (tier 2 before tier 3), then take the cheapest model in that tier.
 export function routingPlan(line: WorkloadLine): RoutingPlan | null {
   const current = baselineCost(line);
-  let best: { id: string; cost: number } | null = null;
 
+  const candidates: { id: string; tier: number; cost: number }[] = [];
   for (const model of MODELS) {
     const tier = tierFor(model.id, line.taskType);
-    // Skip models not suitable for this task, and frontier-tier models.
-    if (tier === undefined || tier === 1) continue;
-    const cost = costOnModel(line, model.id);
-    if (best === null || cost < best.cost) best = { id: model.id, cost };
+    if (tier === undefined || tier === 1) continue; // no evidence, or frontier
+    candidates.push({ id: model.id, tier, cost: costOnModel(line, model.id) });
   }
+  if (candidates.length === 0) return null;
 
-  if (best === null || best.cost >= current) return null;
+  const bestTier = Math.min(...candidates.map((c) => c.tier));
+  const best = candidates
+    .filter((c) => c.tier === bestTier)
+    .sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id))[0];
+
+  if (best.cost >= current) return null;
 
   const share = ROUTING_SHARE[line.taskType];
   return {

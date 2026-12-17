@@ -51,13 +51,13 @@ describe("analyzeLine: levers are applied in order, without double-counting", ()
     }
   });
 
-  it("uses routing when the user is already on the cheapest tier 1 model", () => {
+    it("uses routing when the user is already on the cheapest tier 1 model", () => {
     // Gemini 4 Neon is the cheapest tier 1 chat model, so there is no downgrade.
     const r = analyzeLine({ ...line, modelId: "google-gemini-4-neon", quality: "frontier" });
     expect(r.strategy).toBe("routing");
-    expect(r.targetModelId).toBe("groq-gpt-oss-20b");
+    expect(r.targetModelId).toBe("deepseek-v4-pro");
     expect(r.levers.downgrade).toBe(0);
-    expect(r.levers.routing).toBeCloseTo(519.2, 2); // 0.4 x (1350 - 52)
+    expect(r.levers.routing).toBeCloseTo(355.2, 2); // 0.4 x (1350 - 462)
   });
 
   it("never uses downgrade and routing together", () => {
