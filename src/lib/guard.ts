@@ -28,7 +28,12 @@ export function getCounter(): Counter {
   };
 }
 
-export type GuardOptions = { ipLimit: number; ipWindowSeconds: number; dailyCap: number };
+export type GuardOptions = {
+  ipLimit: number;
+  ipWindowSeconds: number;
+  dailyCap: number;
+  scope?: string;
+};
 export type GuardResult = { ok: true } | { ok: false; reason: "ip_limit" | "daily_cap" };
 
 // Per-IP limit first, then a global daily cap that protects the free LLM quota.
@@ -39,11 +44,12 @@ export async function checkGuard(
   now: Date = new Date(),
 ): Promise<GuardResult> {
   const window = Math.floor(now.getTime() / 1000 / opts.ipWindowSeconds);
-  const ipCount = await counter.incr(`intake:ip:${ip}:${window}`, opts.ipWindowSeconds);
+    const scope = opts.scope ?? "intake";
+  const ipCount = await counter.incr(`${scope}:ip:${ip}:${window}`, opts.ipWindowSeconds);
   if (ipCount > opts.ipLimit) return { ok: false, reason: "ip_limit" };
 
   const day = now.toISOString().slice(0, 10);
-  const dayCount = await counter.incr(`intake:day:${day}`, 86_400);
+    const dayCount = await counter.incr(`${scope}:day:${day}`, 86_400);
   if (dayCount > opts.dailyCap) return { ok: false, reason: "daily_cap" };
 
   return { ok: true };

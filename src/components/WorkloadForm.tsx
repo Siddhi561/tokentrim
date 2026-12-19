@@ -10,6 +10,7 @@ import { workloadSchema } from "@/lib/workload/schema";
 import { defaultLine, loadWorkload, saveWorkload } from "@/lib/workload/storage";
 import IntakePanel from "./IntakePanel";
 import Results from "./Results";
+import SaveReport from "./SaveReport";
 
 const TASKS: { value: TaskType; label: string }[] = [
   { value: "chat", label: "Chat assistant" },
@@ -30,7 +31,7 @@ const providers = Array.from(new Set(MODELS.map((m) => m.provider)));
 const inputClass =
   "w-full rounded-md border border-neutral-400 bg-white px-3 py-2 text-neutral-900";
 
-const subscribe = () => () => {};
+const subscribe = () => () => { };
 function useIsClient() {
   return useSyncExternalStore(subscribe, () => true, () => false);
 }
@@ -129,8 +130,8 @@ function FormBody() {
   const errors = validation.success
     ? []
     : validation.error.issues.map(
-        (i) => `Line ${Number(i.path[0]) + 1}: ${String(i.path[1] ?? "")} ${i.message}`,
-      );
+      (i) => `Line ${Number(i.path[0]) + 1}: ${String(i.path[1] ?? "")} ${i.message}`,
+    );
 
   return (
     <div>
@@ -320,7 +321,10 @@ function FormBody() {
 
       <div aria-live="polite" className="mt-10">
         {result && validation.success && (
-          <Results lines={validation.data} result={result} guessedCount={guessedCount} />
+          <div className="flex flex-col gap-8">
+            <Results lines={validation.data} result={result} guessedCount={guessedCount} />
+            <SaveReport lines={validation.data} lowSaving={result.monthlySaving < 50} />
+          </div>
         )}
       </div>
     </div>
