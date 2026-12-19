@@ -1,21 +1,30 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Results from "@/components/Results";
-import { analyzeWorkload } from "@/lib/engine/analyze";
-import { REPORT_ID } from "@/lib/report/schema";
-import { getSupabase } from "@/lib/supabase";
-import { workloadSchema } from "@/lib/workload/schema";
+import { loadReport } from "@/lib/report/load";
+import { shareSummary } from "@/lib/report/summary";
 
-export default async function PublicReport({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  if (!REPORT_ID.test(id)) notFound();
+  const report = await loadReport(id).catch(() => null);
+  if (!report) return { title: "Report not found" };
+  const s = shareSummary(report.result.monthlySaving, report.result.annualSaving);
+  return {
+    title: s.title,
+    description: s.description,
+    openGraph: { title: s.title, description: s.description, type: "website" },
+    twitter: { card: "summary_large_image", title: s.title, description: s.description },
+  };
+}
 
-  // Only the reports table is read here. Emails and companies live in leads and never reach this page.
-  const { data } = await getSupabase().from("reports").select("lines").eq("id", id).maybeSingle();
-  const lines = workloadSchema.safeParse(data?.lines);
-  if (!lines.success) notFound();
+export default async function PublicReport({ params }: Props) {
+  const { id } = await params;
+  const report = await loadReport(id);
+  if (!report) notFound();
 
-  const result = analyzeWorkload(lines.data);
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-3xl font-bold">TokenTrim report</h1>
@@ -23,7 +32,7 @@ export default async function PublicReport({ params }: { params: Promise<{ id: s
         A shared estimate of LLM API savings. Numbers use list prices on the day this page loads.
       </p>
       <div className="mt-8">
-        <Results lines={lines.data} result={result} guessedCount={0} />
+        <Results lines={report.lines} result={report.result} guessedCount={0} />
       </div>
       <p className="mt-8">
         <Link href="/" className="underline">
