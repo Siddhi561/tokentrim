@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { MODELS, getModelById } from "@/lib/pricing/models";
+import { MODELS } from "@/lib/pricing/models";
 import { analyzeWorkload } from "@/lib/engine/analyze";
 import type { QualityNeed, TaskType, WorkloadLine } from "@/lib/engine/types";
+import type { IntakeLine } from "@/lib/intake/parse";
+import type { IntakeField } from "@/lib/intake/schema";
 import { workloadSchema } from "@/lib/workload/schema";
 import { defaultLine, loadWorkload, saveWorkload } from "@/lib/workload/storage";
+import IntakePanel from "./IntakePanel";
+import Results from "./Results";
 
 const TASKS: { value: TaskType; label: string }[] = [
   { value: "chat", label: "Chat assistant" },
@@ -23,25 +27,30 @@ const QUALITY: { value: QualityNeed; label: string }[] = [
 ];
 
 const providers = Array.from(new Set(MODELS.map((m) => m.provider)));
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
 const inputClass =
   "w-full rounded-md border border-neutral-400 bg-white px-3 py-2 text-neutral-900";
 
-// True only in the browser. Lets us read localStorage without a server/client mismatch.
 const subscribe = () => () => {};
 function useIsClient() {
   return useSyncExternalStore(subscribe, () => true, () => false);
 }
 
-function Field(props: { id: string; label: string; hint?: string; children: React.ReactNode }) {
+function Field(props: {
+  id: string;
+  label: string;
+  hint?: string;
+  inferred?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={props.id} className="text-sm font-medium">
         {props.label}
+        {props.inferred && (
+          <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
+            Inferred, please check
+          </span>
+        )}
       </label>
       {props.children}
       {props.hint && <p className="text-xs opacity-80">{props.hint}</p>}
@@ -74,9 +83,10 @@ function FormBody() {
   const [lines, setLines] = useState<WorkloadLine[]>(
     () => loadWorkload(window.localStorage) ?? [defaultLine()],
   );
+  const [inferred, setInferred] = useState<Record<string, IntakeField[]>>({});
   const [calculated, setCalculated] = useState(false);
+  const [reviewed, setReviewed] = useState(false);
 
-  // Save after every change, so a reload brings the form back.
   useEffect(() => {
     saveWorkload(window.localStorage, lines);
   }, [lines]);
@@ -87,8 +97,24 @@ function FormBody() {
     [calculated, validation],
   );
 
+  const flag = (lineId: string, field: IntakeField) => (inferred[lineId] ?? []).includes(field);
+  const needsReview = lines.some((l) => (inferred[l.id] ?? []).length > 0);
+  const guessedCount = lines.reduce((n, l) => n + (inferred[l.id]?.length ?? 0), 0);
+
+  function applyIntake(items: IntakeLine[]) {
+    setReviewed(false);
+    setLines(items.map((i) => i.line));
+    setInferred(Object.fromEntries(items.map((i) => [i.line.id, i.inferred])));
+    setCalculated(false);
+  }
   function updateLine(id: string, patch: Partial<WorkloadLine>) {
     setLines((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+    setInferred((prev) => {
+      const current = prev[id];
+      if (!current) return prev;
+      const touched = Object.keys(patch);
+      return { ...prev, [id]: current.filter((f) => !touched.includes(f)) };
+    });
     setCalculated(false);
   }
   function addLine() {
@@ -108,10 +134,12 @@ function FormBody() {
 
   return (
     <div>
+      <IntakePanel onApply={applyIntake} />
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (validation.success) setCalculated(true);
+          if (validation.success && (!needsReview || reviewed)) setCalculated(true);
         }}
         className="flex flex-col gap-6"
       >
@@ -119,7 +147,7 @@ function FormBody() {
           <fieldset key={line.id} className="rounded-lg border border-neutral-300 p-4">
             <legend className="px-2 text-sm font-semibold">Workload line {index + 1}</legend>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id={`${line.id}-model`} label="Current model">
+              <Field id={`${line.id}-model`} label="Current model" inferred={flag(line.id, "modelId")}>
                 <select
                   id={`${line.id}-model`}
                   value={line.modelId}
@@ -138,7 +166,7 @@ function FormBody() {
                 </select>
               </Field>
 
-              <Field id={`${line.id}-task`} label="Task type">
+              <Field id={`${line.id}-task`} label="Task type" inferred={flag(line.id, "taskType")}>
                 <select
                   id={`${line.id}-task`}
                   value={line.taskType}
@@ -153,7 +181,11 @@ function FormBody() {
                 </select>
               </Field>
 
-              <Field id={`${line.id}-requests`} label="Requests per month">
+              <Field
+                id={`${line.id}-requests`}
+                label="Requests per month"
+                inferred={flag(line.id, "requestsPerMonth")}
+              >
                 <NumberInput
                   id={`${line.id}-requests`}
                   value={line.requestsPerMonth}
@@ -161,7 +193,11 @@ function FormBody() {
                 />
               </Field>
 
-              <Field id={`${line.id}-quality`} label="Quality requirement">
+              <Field
+                id={`${line.id}-quality`}
+                label="Quality requirement"
+                inferred={flag(line.id, "quality")}
+              >
                 <select
                   id={`${line.id}-quality`}
                   value={line.quality}
@@ -176,7 +212,11 @@ function FormBody() {
                 </select>
               </Field>
 
-              <Field id={`${line.id}-input`} label="Average input tokens per request">
+              <Field
+                id={`${line.id}-input`}
+                label="Average input tokens per request"
+                inferred={flag(line.id, "inputTokens")}
+              >
                 <NumberInput
                   id={`${line.id}-input`}
                   value={line.inputTokens}
@@ -184,7 +224,11 @@ function FormBody() {
                 />
               </Field>
 
-              <Field id={`${line.id}-output`} label="Average output tokens per request">
+              <Field
+                id={`${line.id}-output`}
+                label="Average output tokens per request"
+                inferred={flag(line.id, "outputTokens")}
+              >
                 <NumberInput
                   id={`${line.id}-output`}
                   value={line.outputTokens}
@@ -196,6 +240,7 @@ function FormBody() {
                 id={`${line.id}-prefix`}
                 label="Repeated prefix (% of input)"
                 hint="System prompt or shared context sent on every request. Used for caching."
+                inferred={flag(line.id, "repeatedPrefixShare")}
               >
                 <NumberInput
                   id={`${line.id}-prefix`}
@@ -209,6 +254,7 @@ function FormBody() {
                 id={`${line.id}-batch`}
                 label="Requests that can wait 24 hours (%)"
                 hint="Used for batch pricing."
+                inferred={flag(line.id, "batchableShare")}
               >
                 <NumberInput
                   id={`${line.id}-batch`}
@@ -230,6 +276,21 @@ function FormBody() {
           </fieldset>
         ))}
 
+        {needsReview && (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={reviewed}
+              onChange={(e) => setReviewed(e.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              I have checked the values marked “Inferred”. They are guesses from my description,
+              and the estimate is only as accurate as they are.
+            </span>
+          </label>
+        )}
+
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
@@ -241,7 +302,7 @@ function FormBody() {
           </button>
           <button
             type="submit"
-            disabled={!validation.success}
+            disabled={!validation.success || (needsReview && !reviewed)}
             className="rounded-md bg-blue-700 px-5 py-2 font-medium text-white disabled:opacity-50"
           >
             Calculate savings
@@ -259,55 +320,7 @@ function FormBody() {
 
       <div aria-live="polite" className="mt-10">
         {result && validation.success && (
-          <section className="rounded-lg border border-neutral-300 p-5">
-            <h2 className="text-xl font-bold">Your estimate</h2>
-            <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-              <div>
-                <dt className="text-sm opacity-80">Spend today (per month)</dt>
-                <dd className="text-2xl font-bold">{money.format(result.baseline)}</dd>
-              </div>
-              <div>
-                <dt className="text-sm opacity-80">Optimised (per month)</dt>
-                <dd className="text-2xl font-bold">{money.format(result.optimised)}</dd>
-              </div>
-              <div>
-                <dt className="text-sm opacity-80">Annual savings</dt>
-                <dd className="text-2xl font-bold">{money.format(result.annualSaving)}</dd>
-              </div>
-            </dl>
-
-            <h3 className="mt-6 font-semibold">Per line</h3>
-            <ul className="mt-2 flex flex-col gap-2 text-sm">
-              {result.lines.map((r, i) => {
-                const from = getModelById(validation.data[i].modelId)?.name;
-                const to = r.targetModelId ? getModelById(r.targetModelId)?.name : null;
-                const action =
-                  r.strategy === "downgrade"
-                    ? `move to ${to}`
-                    : r.strategy === "routing"
-                      ? `send ${Math.round(r.routingShare * 100)}% of requests to ${to}`
-                      : "no cheaper model has enough quality evidence for this task";
-                return (
-                  <li key={r.lineId}>
-                    Line {i + 1}: {from}, {action}. Saves {money.format(r.totalSaving)} per month.
-                  </li>
-                );
-              })}
-            </ul>
-
-            <h3 className="mt-6 font-semibold">Where the savings come from (per month)</h3>
-            <ul className="mt-2 text-sm">
-              <li>Cheaper model: {money.format(result.levers.downgrade)}</li>
-              <li>Routing: {money.format(result.levers.routing)}</li>
-              <li>Prompt caching: {money.format(result.levers.caching)}</li>
-              <li>Batch pricing: {money.format(result.levers.batch)}</li>
-              <li>Meterline 20% discount: {money.format(result.levers.meterline)}</li>
-            </ul>
-
-            <p className="mt-4 text-xs opacity-80">
-              Estimates use published list prices and stated assumptions. They are not a quote.
-            </p>
-          </section>
+          <Results lines={validation.data} result={result} guessedCount={guessedCount} />
         )}
       </div>
     </div>

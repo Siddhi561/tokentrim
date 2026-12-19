@@ -69,3 +69,6 @@ export function allowedTiers(quality: QualityNeed): QualityTier[] {
   if (quality === "good_enough") return [1, 2];
   return [1, 2, 3];
 }
+export function basisFor(modelId: string, task: TaskType): Basis | undefined {
+  return MODEL_TIERS[modelId]?.[task]?.basis;
+}
