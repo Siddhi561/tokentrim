@@ -8,8 +8,11 @@ TokenTrim is a free web app that shows a team how much it overspends on LLM API 
 ## Screenshots
 
 ![Plain-English intake and workload form](docs/screenshots/form.png)
-![Results with lever chart and model options](docs/screenshots/results.png)
-![Shareable report with link preview card](docs/screenshots/share.png)
+![Plain-English intake and workload form](docs/screenshotsform_tag.png)
+![Results with lever chart and model options](docs/screenshots/result.png)
+![Shareable report with link preview card](docs/screenshots/email.png)
+![the lighhouse screen](docs/screenshots/lighthouse1.png)
+
 
 ## What it does
 
