@@ -221,7 +221,7 @@ export const MODELS: ModelPrice[] = [
 
   // ---------- Groq (open-weight models served by Groq) ----------
   // Caching is automatic with no fee. Batch is 50% but does not stack with caching.
-  // TODO: add Groq's smallest model after checking Groq's own page.
+  
   {
     id: "groq-gpt-oss-120b",
     provider: "Groq",
