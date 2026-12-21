@@ -2,8 +2,8 @@
 
 TokenTrim is a free web app that shows a team how much it overspends on LLM API bills. You describe your workload in plain English or fill a form, and plain code works out what you pay today, then applies five savings steps in a fixed order: a cheaper model or routing, prompt caching, batch pricing and a flat 20% committed-use discount. It is built for engineers and founders who run LLM features in production, and for Meterline (a fictional company) as a lead-generation tool.
 
-**Live app:** [LIVE_URL]  
-**Demo video:** [VIDEO_URL]
+**Live app:** https://tokentrim-omega-weld.vercel.app/ 
+**Demo video:** https://youtu.be/xqPg3-b_Vbo
 
 ## Screenshots
 
@@ -18,6 +18,7 @@ TokenTrim is a free web app that shows a team how much it overspends on LLM API 
 - A deterministic cost engine prices 16 models from 6 providers (Anthropic, OpenAI, Google, Mistral, DeepSeek, Groq). Every price links to an official page in `PRICING_SOURCES.md`.
 - The results page shows headline numbers, a chart of each lever, and the top model options per line. It says so honestly when savings are small.
 - Reports can be saved by email, with a public link (email and company stripped) and a preview image that shows the savings figure.
+- - Lighthouse on the live site (mobile): Performance 99, Accessibility 100, Best Practices 100.
 
 ## Quick start
 

@@ -35,8 +35,15 @@
 **Tomorrow:** deploy to Vercel, run Lighthouse and fix scores, then the README, RETRO, screenshots and demo video.
 
 ## Day 6 — 2026-12-20
-**Hours worked:** [REAL HOURS]  
-**Shipped today:** finished the required documents (README with quick start and decisions, RETRO, PRICING_SOURCES with official URLs and dates for all six providers, TESTS with 51 tests in 14 files, CUSTOMER_CONVERSATIONS); deployed to Vercel and ran the full flow on the live site; Lighthouse mobile scores were Performance [X], Accessibility [Y] and Best Practices [Z]; added screenshots and a demo video.  
-**Learned:** A document is only as good as what it admits. CUSTOMER_CONVERSATIONS says I could not reach any paying API users, and the pricing file records the date and source of every number so a reviewer can check it.  
-**Stuck on:** [REAL PROBLEM FROM DEPLOYING, or delete this sentence] I still have no conversations with people who pay for an LLM API: everyone I asked uses free tiers.  
-**Tomorrow:** final checks and submit.
+**Hours worked:** 4 
+**Shipped today:** finished the required documents (README with quick start and decisions, RETRO, PRICING_SOURCES with official URLs and dates for all six providers, TESTS with 51 tests in 14 files, CUSTOMER_CONVERSATIONS); deployed to Vercel.  
+**Learned:** Environment variables only reach a deployment when it is built, so adding them afterwards does nothing until I redeploy.  
+**Stuck on:** The live site showed "not configured" errors for the AI, the rate limiter and email until I added the missing Vercel variables and redeployed. The emailed report link also pointed at the wrong address until I corrected SITE_URL. I still have no conversations with people who pay for an LLM API: everyone I asked uses free tiers.  
+**Tomorrow:** run Lighthouse, add screenshots and the demo video, final checks and submit.
+
+## Day 7 — 2026-12-21
+**Hours worked:** 4  
+**Shipped today:** ran Lighthouse on the live site (Performance 99, Accessibility 100, Best Practices 100, SEO 100), added screenshots and a demo video to the README, ran the final checks and submitted.  
+**Learned:** Chrome's local Performance panel and Lighthouse measure different things, so only the Lighthouse category scores count against the brief.  
+**Stuck on:** Nothing blocking.  
+**Tomorrow:** nothing, the assignment is submitted.
